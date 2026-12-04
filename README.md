@@ -1,40 +1,41 @@
 # Proyecto Integrador: Tres en Raya
 
-**Universidad:** Universidad Internacional del Ecuador (UIDE)  
-**Asignaturas:** Lógica de Programación, Introducción a Redes, Arquitectura de Computadoras, Ingenieria y Pensamiento Humano y Effective Communication  
-**Nivel:** Primer nivel  
-**Fase:** 3 de 6 – Entorno de trabajo  
-**Lenguaje:** Python
+**Universidad:** Universidad Internacional del Ecuador (UIDE)
+**Asignaturas:** Lógica de Programación, Introducción a Redes, Arquitectura de Computadoras, Ingeniería y Pensamiento Humano y Effective Communication
+**Nivel:** Primer nivel
+**Fase:** 4 de 6 – Desarrollo
+**Lenguaje:** Python (con Pygame para la interfaz gráfica)
 
 ---
 
 ## 1. Descripción del proyecto
 
-El proyecto trata en el desarrollo de un videojuego de Tres en Raya utilizando el lenguaje de programación de Python.
+Videojuego de Tres en Raya desarrollado en Python. El objetivo del proyecto integrador es aplicar los conocimientos de las diferentes asignaturas.
 
-El objetivo es aplicar todos los conocimientos adquiridos en las diferentes asignaturas. 
+El desarrollo se realiza por fases: los algoritmos se diseñaron primero con RAPTOR (Fase 2) y luego se implementaron en Python.
 
-El desarrollo se realiza por fases, utilizando RAPTOR para el diseño inicial de los algoritmos y Python para su posterior implementación.
+En esta cuarta fase el juego cuenta con:
 
-En esta tercera fase se desarrolla la estructura inicial del programa, incluyendo el menú principal, la validación de las jugadas y la determinación del resultado de la partida.
+- **Modo local:** dos jugadores juegan en el mismo computador, con menú, validación de jugadas y detección de ganador o empate.
+- **Modo en red:** dos jugadores juegan en computadores distintos (en nuestras pruebas, dos máquinas virtuales de VirtualBox) mediante sockets TCP. Un jugador crea la partida y el otro se une con la IP.
 
 ## 2. Integrantes
 
-- Sophie Salomé Romero Zaragocín.
-- Josué Emmanuel Carrión Galvéz.
+- Sophie Salomé Romero Zaragocín
+- Josué Emmanuel Carrión Galvéz
 
 ## 3. Estructura del repositorio
 
-```text
+```
 ProyectoIntegradorJuego/
 │
-├── juego.py
-├── game_logic.py
-├── server.py
-├── client.py
+├── juego.py          # Interfaz (Pygame), menú y desarrollo de la partida
+├── game_logic.py     # Reglas del juego (sin input ni print)
+├── server.py         # Conexión TCP del Jugador 1 (anfitrión)
+├── client.py         # Conexión TCP del Jugador 2 y envío/recepción de mensajes
 │
 ├── diseno/
-│   ├── Diagramas de flujo de la Fase 2
+│   └── Diagramas de flujo de la Fase 2 (RAPTOR)
 │
 ├── LICENSE
 └── README.md
@@ -44,59 +45,92 @@ ProyectoIntegradorJuego/
 
 | Archivo | Función |
 |---|---|
-| juego.py | Contiene el menú principal del videojuego. |
-| game_logic.py | Contiene la lógica de validación de las jugadas y la determinación del resultado de la partida. |
-| server.py | Archivo reservado para implementar el servidor correspondiente al Jugador 1. |
-| client.py | Archivo reservado para implementar el cliente correspondiente al Jugador 2. |
-| diseno/ | Contiene los diagramas de flujo realizados en RAPTOR durante la Fase 2. |
+| `juego.py` | Menú principal, pantallas, manejo de clics y teclado, y bucle principal del juego. Importa las funciones de `game_logic.py`. |
+| `game_logic.py` | Lógica del juego en funciones: crear el tablero, validar la jugada, registrarla, identificar al ganador y detectar el empate. No usa `input` ni `print`. |
+| `server.py` | Crea el socket del servidor, espera la conexión del cliente y cierra las conexiones. |
+| `client.py` | Conecta al cliente con el servidor, envía las jugadas y recibe los mensajes del otro jugador. |
+| `diseno/` | Diagramas de flujo realizados en RAPTOR durante la Fase 2. |
 
-## 5. Requisitos para ejecutar el proyecto
+## 5. Cómo ejecutar el proyecto
 
-Para ejecutar el proyecto se necesita:
+### Requisitos
 
 - Python 3 instalado.
-- Visual Studio Code
-- Los archivos del repositorio descargados en el equipo.
+- Pygame: `pip install pygame`
+- Visual Studio Code (opcional, es el editor que usamos).
+- Todos los archivos del repositorio en la misma carpeta.
 
-## 6. Traducción de diagramas de flujo a Python
+### Modo local
 
-En esta sección se presenta la relación entre los diagramas realizados durante la Fase 2 y su implementación en Python.
+```
+python juego.py
+```
 
-| Diagrama de la Fase 2 | Archivo y líneas | Qué cambió |
-|---|---|---|
-| DF1 – Menú principal | `juego.py` – Líneas 1-17 | Se tradujo el menú principal de RAPTOR a Python, incorporando las opciones del videojuego. |
-| DF2 – Validación de la jugada | `game_logic.py` – Líneas 7-53. | Se implementó la validación de las casillas, comprobando que el usuario ingrese números del 1 al 9 y que las casillas no estén ocupadas. |
-| DF3 – Fin de la partida | `game_logic.py` – Líneas 59-123 . | Se implementó la identificación de victoria del Jugador 1, victoria del Jugador 2, empate o continuación de la partida. |
-## 7. Video explicativo
+En el menú, seleccionar **JUGAR LOCAL**. Se juega con el mouse haciendo clic en las casillas; el jugador **X** empieza y los turnos se alternan.
 
-**Enlace del video:**  https://youtu.be/KHj1LR0kp6A
+### Modo en red
 
-El video explicativo presenta el funcionamiento del menú principal, la validación de una jugada inválida y la identificación de los resultados de la partida.
+1. En el computador (o máquina virtual) del Jugador 1, ejecutar `python juego.py` y seleccionar **CREAR PARTIDA EN RED**. La pantalla muestra la IP y queda esperando al otro jugador.
+2. En el computador del Jugador 2, ejecutar `python juego.py`, seleccionar **UNIRSE A PARTIDA**, escribir la IP del Jugador 1 y presionar **CONECTAR**.
+3. Los dos equipos deben estar en la misma red. El puerto usado es el `5000`.
+4. La IP del anfitrión se configura en la constante `IP_SERVIDOR` de `juego.py`.
+
+El Jugador 1 (anfitrión) juega con **X** y el Jugador 2 (cliente) con **O**. Los mensajes entre ambos son de texto: `J<n>` envía la jugada en la casilla `n` (1 a 9) y `R` indica reiniciar la partida.
+
+## 6. Tabla de funciones
+
+El tablero se guarda en una lista de 9 posiciones (`0` = vacía, `"X"` o `"O"` = ocupada). El estado general de la partida se guarda en el diccionario `partida`.
+
+| Función | Archivo | Recibe | Devuelve | Diagrama de la Fase 2 |
+|---|---|---|---|---|
+| `crear_tablero()` | `game_logic.py` (líneas 4-5) | Nada | Lista de 9 ceros | DF1 – Desarrollo de la partida |
+| `validar_jugada(tablero, jugada)` | `game_logic.py` (líneas 11-19) | Tablero (lista) y jugada (texto) | `True` si es un número del 1 al 9 y la casilla está libre; `False` en caso contrario | DF2 – Validación de la jugada |
+| `registro_jugada(tablero, jugada, jugador)` | `game_logic.py` (líneas 23-26) | Tablero, jugada (texto del 1 al 9) y jugador (`"X"` u `"O"`) | El tablero con la jugada registrada | DF1 – Desarrollo de la partida |
+| `comprobar_ganador(tablero)` | `game_logic.py` (líneas 31-40) | Tablero | `"X"` u `"O"` si hay una línea ganadora; `0` si no hay ganador | DF3 – Fin de la partida |
+| `comprobacion_empate(tablero)` | `game_logic.py` (líneas 45-46) | Tablero | `True` si el tablero está lleno y no hay ganador | DF3 – Fin de la partida |
+| `aplicar_jugada(jugada, simbolo)` | `juego.py` | Jugada y símbolo del jugador | Nada; actualiza `partida` (tablero, turno o resultado) usando las funciones de `game_logic.py` | DF1 y DF3 |
+| `crear_servidor_tcp(red, puerto)` | `server.py` | Diccionario `red` y puerto | Nada (lanza `OSError` si no puede abrir el puerto) | Modo en red |
+| `aceptar_cliente(red)` | `server.py` | Diccionario `red` | `True` si un cliente se conectó; `False` si aún no | Modo en red |
+| `cerrar_conexion(red)` | `server.py` | Diccionario `red` | Nada; cierra los sockets | Modo en red |
+| `conectar_cliente(red, ip, puerto)` | `client.py` | Diccionario `red`, IP y puerto | `True` si se conectó; `False` si falló | Modo en red |
+| `enviar_mensaje(red, mensaje)` | `client.py` | Diccionario `red` y mensaje (texto) | Nada | Modo en red |
+| `recibir_mensajes(red)` | `client.py` | Diccionario `red` | Lista de mensajes recibidos (puede estar vacía) o `None` si el otro jugador se desconectó | Modo en red |
+
+La lógica del juego está solo en `game_logic.py`: el jugador local, el anfitrión y el cliente usan las mismas funciones, sin repetir código.
+
+## 7. Cambios desde la Fase 3
+
+| Fase 3 | Fase 4 |
+|---|---|
+| `juego.py` solo contenía el menú principal. | `juego.py` contiene el menú, la partida completa y la interfaz gráfica con Pygame. |
+| `game_logic.py` validaba jugadas y determinaba el resultado. | `game_logic.py` organiza la lógica en funciones con una sola tarea cada una, sin `input` ni `print`, y `juego.py` las importa. |
+| No había forma de jugar una partida completa. | Se puede jugar una partida completa en modo local, con turnos, ganador, empate y reinicio. |
+| `server.py` y `client.py` estaban reservados. | `server.py` y `client.py` implementan la conexión TCP para jugar en red entre dos computadores. |
+| El estado del juego no estaba definido. | El tablero se guarda en una lista y el estado de la partida en el diccionario `partida`. |
+
+
+El video (menos de 5 minutos) muestra una partida completa con una jugada inválida y la explicación de dos funciones de `game_logic.py`. Participan todos los integrantes del equipo.
 
 ## 8. Declaración de autoría
 
 Los integrantes del equipo declaramos que este proyecto ha sido desarrollado de manera colaborativa, tomando como base los diagramas de flujo elaborados durante la Fase 2 del proyecto integrador.
 
-Reconocemos la importancia de respetar la propiedad intelectual y de atribuir correctamente las herramientas y recursos utilizados durante el desarrollo del proyecto.
-
-Cada integrante participa en el desarrollo, revisión y comprensión del código implementado.
+Reconocemos la importancia de respetar la propiedad intelectual y de atribuir correctamente las herramientas y recursos utilizados. Cada integrante participa en el desarrollo, revisión y comprensión del código implementado.
 
 ## 9. Créditos y herramientas utilizadas
 
-- **Lenguaje de programación:** Python.
-- **Diseño de algoritmos:** RAPTOR.
-- **Editor de código:** Visual Studio Code.
-- **Control de versiones:** GitHub.
-- **Inteligencia artificial:** ChatGPT (OpenAI), utilizado como herramienta de apoyo para la organización del repositorio, elaboración de documentación y orientación sobre programación. El equipo revisa y adapta las propuestas antes de incorporarlas al proyecto.
+- Lenguaje de programación: Python.
+- Librería gráfica: Pygame.
+- Diseño de algoritmos: RAPTOR.
+- Editor de código: Visual Studio Code.
+- Máquinas virtuales para probar el modo en red: VirtualBox.
+- Control de versiones: GitHub.
+- Inteligencia artificial: ChatGPT (OpenAI) y Claude (Anthropic), usados como herramientas de apoyo para organizar el repositorio, elaborar la documentación y orientarnos en programación. El equipo revisa, comprende y adapta las propuestas antes de incorporarlas al proyecto.
 
 ## 10. Licencia
 
-Este proyecto utiliza la licencia de código abierto MIT.
-
-Para conocer los términos de uso, modificación y distribución, consultar el archivo `LICENSE` incluido en este repositorio.
+Este proyecto utiliza la licencia de código abierto MIT. Para conocer los términos de uso, modificación y distribución, consultar el archivo `LICENSE` incluido en este repositorio.
 
 ---
 
-**Universidad Internacional del Ecuador (UIDE)**  
-**Proyecto Integrador**  
-**Juego: Tres en Raya**
+Universidad Internacional del Ecuador (UIDE) · Proyecto Integrador · Juego: Tres en Raya
