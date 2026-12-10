@@ -1,7 +1,8 @@
-"""Interfaz gráfica del juego Tres en Raya (modo local y modo en red)"""
+"""Juego Tres en Raya (modo local y modo en red)"""
 
 
-import pygame 
+import pygame
+import socket
 
 from game_logic import (
 crear_tablero ,
@@ -20,34 +21,30 @@ ANCHO =600
 ALTO =720 
 
 pantalla =pygame .display .set_mode ((ANCHO ,ALTO ))
-pygame .display .set_caption ("Tres en Raya")
+pygame .display .set_caption ("Tres en Raya - Navidad")
 
 reloj =pygame .time .Clock ()
 
 PUERTO =5000 
 IP_SERVIDOR ="192.168.50.10"
 
-# COLORES (amarilla y naranja)
-
-FONDO_ARRIBA =(48 ,36 ,31 )
-FONDO_ABAJO =(24 ,18 ,16 )
-PANEL =(62 ,47 ,40 )
-CELDA =(80 ,62 ,52 )
-CELDA_HOVER =(104 ,81 ,64 )
-BLANCO =(250 ,245 ,235 )
-TEXTO_SUAVE =(196 ,176 ,156 )
-TEXTO_OSCURO =(35 ,26 ,22 )
-
-COLOR_X =(255 ,214 ,64 )# amarillo
-COLOR_O =(255 ,122 ,40 )# naranja
-
-BOTON_AMARILLO =(245 ,176 ,40 )
-BOTON_NARANJA =(226 ,100 ,32 )
-BOTON_GRIS =(110 ,92 ,82 )
-
-VERDE =(120 ,205 ,120 )
-ROJO =(235 ,87 ,87 )
-
+# COLORES DE NAVIDAD 
+FONDO_ARRIBA = (14, 55, 43)
+FONDO_ABAJO = (7, 29, 30)
+PANEL = (20, 74, 59)
+CELDA = (31, 91, 73)
+CELDA_HOVER = (49, 118, 95)
+BLANCO = (250, 249, 240)
+TEXTO_SUAVE = (212, 226, 215)
+TEXTO_OSCURO = (28, 42, 35)
+COLOR_X = (242, 197, 91)  # dorado
+COLOR_O = (232, 83, 83)   # rojo
+BOTON_AMARILLO = (239, 192, 87)
+BOTON_NARANJA = (174, 48, 56)
+BOTON_GRIS = (54, 103, 87)
+VERDE = (133, 224, 166)
+ROJO = (255, 153, 153)
+NIEVE = (240, 250, 247)
 
 # FUENTES
 
@@ -90,10 +87,14 @@ partida["ganador_final"] =""# "X", "O" o "" (empate)
 
 partida["modo"] ="local"# "local", "anfitrion" o "cliente"
 partida["mi_simbolo"] ="X"# solo se usa en modo red
-partida["ip_texto"] =""# IP que escribe el cliente
-partida["mi_ip"] =IP_SERVIDOR # IP configurada para el anfitrión
+partida["ip_texto"] =""
+partida["mi_ip"] ="" 
 partida["mensaje_error"] =""
-
+partida["victorias_x"] = 0
+partida["victorias_o"] = 0
+partida["empates"] = 0
+partida["aviso"] = ""
+partida["ip_local"] = ""
 
 # POSICIONES DEL TABLERO
 
@@ -123,8 +124,6 @@ BTN_MENU_FINAL =pygame .Rect (150 ,520 ,300 ,60 )
 
 
 # RED (sockets)
-# Las conexiones están separadas en server.py y client.py.
-
 
 # Los datos de conexión se guardan juntos en un diccionario.
 # Así no necesitamos "global servidor" ni "global buffer_red".
@@ -176,8 +175,42 @@ def oscurecer (color ,cantidad =40 ):
     return (rojo ,verde ,azul )
 
 
-def dibujar_fondo ():
-    pantalla .blit (fondo_img ,(0 ,0 ))
+def dibujar_fondo():
+    pantalla.blit(fondo_img, (0, 0))
+    for i in range(32):
+        x = (i * 97 + 29) % ANCHO
+        y = (i * 139 + 51) % ALTO
+        radio = 1 + i % 3
+        pygame.draw.circle(pantalla, NIEVE, (x, y), radio)
+    pygame.draw.line(pantalla, COLOR_X, (36, 34), (564, 34), 2)
+    pygame.draw.line(pantalla, COLOR_X, (36, 695), (564, 695), 2)
+    # Copos en forma de estrella, sin imagenes externas.
+    for x, y in [(54, 85), (535, 115), (90, 580), (515, 610)]:
+        pygame.draw.line(pantalla, NIEVE, (x-6, y), (x+6, y), 2)
+        pygame.draw.line(pantalla, NIEVE, (x, y-6), (x, y+6), 2)
+        pygame.draw.line(pantalla, NIEVE, (x-4, y-4), (x+4, y+4), 1)
+        pygame.draw.line(pantalla, NIEVE, (x-4, y+4), (x+4, y-4), 1)
+
+
+def dibujar_marcador(y):
+    texto = "X: " + str(partida["victorias_x"]) + "    O: " + str(partida["victorias_o"]) + "    Empates: " + str(partida["empates"])
+    dibujar_texto(texto, fuente_pequena, BLANCO, ANCHO // 2, y)
+
+
+def obtener_ip_local():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((IP_SERVIDOR, PUERTO))
+        ip = s.getsockname()[0]
+    except OSError:
+        ip = "No disponible (revisa ipconfig)"
+    s.close()
+    return ip
+
+
+def mostrar_aviso():
+    if partida["aviso"] != "":
+        dibujar_texto(partida["aviso"], fuente_pequena, ROJO, ANCHO // 2, 637)
 
 
 def dibujar_texto (texto ,fuente ,color ,x ,y ):
@@ -200,14 +233,12 @@ def dibujar_boton (texto ,rect ,color =BOTON_AMARILLO ):
     if dentro_de_boton (rect ,pygame .mouse .get_pos ()):
         color =aclarar (color )
 
-        # Si el botón es claro (amarillo) el texto va oscuro para que se lea bien
     luminosidad =0.299 *color [0 ]+0.587 *color [1 ]+0.114 *color [2 ]
     if luminosidad >150 :
         color_texto =TEXTO_OSCURO 
     else :
         color_texto =BLANCO 
 
-        # Sombra debajo del botón
     pygame .draw .rect (
     pantalla ,
     oscurecer (color ,70 ),
@@ -217,7 +248,10 @@ def dibujar_boton (texto ,rect ,color =BOTON_AMARILLO ):
 
     pygame .draw .rect (pantalla ,color ,rect ,border_radius =15 )
 
-    dibujar_texto (texto ,fuente_texto ,color_texto ,rect .centerx ,rect .centery )
+    fuente_boton = fuente_texto
+    if fuente_boton.size(texto)[0] > rect.width - 20:
+        fuente_boton = fuente_pequena
+    dibujar_texto(texto, fuente_boton, color_texto, rect.centerx, rect.centery)
 
 
 def dibujar_x (cx ,cy ,tam ,grosor ,color =COLOR_X ):
@@ -233,6 +267,15 @@ def dibujar_x (cx ,cy ,tam ,grosor ,color =COLOR_X ):
 
 def dibujar_o (cx ,cy ,radio ,grosor ,color =COLOR_O ):
     pygame .draw .circle (pantalla ,color ,(cx ,cy ),radio ,grosor )
+
+
+def dibujar_nieve_simbolo(cx, cy, tam):
+    # Tres copos blancos decoran X y O 
+    pygame.draw.circle(pantalla, NIEVE, (cx - tam // 2, cy - tam // 2), 4)
+    pygame.draw.circle(pantalla, NIEVE, (cx + tam // 2, cy - tam // 3), 3)
+    pygame.draw.circle(pantalla, NIEVE, (cx, cy + tam // 2), 3)
+    pygame.draw.line(pantalla, NIEVE, (cx-8, cy-tam//2), (cx+8, cy-tam//2), 2)
+    pygame.draw.line(pantalla, NIEVE, (cx, cy-tam//2-7), (cx, cy-tam//2+7), 2)
 
 
 def dibujar_tarjeta (rect ):
@@ -260,7 +303,7 @@ def mostrar_menu ():
     dibujar_o (ANCHO //2 +45 ,205 ,24 ,7 )
 
     dibujar_texto (
-    "Diviértete jugando",
+    "Edición navideña  -  Juega y celebra",
     fuente_pequena ,
     TEXTO_SUAVE ,
     ANCHO //2 ,
@@ -272,6 +315,13 @@ def mostrar_menu ():
     dibujar_boton ("UNIRSE A PARTIDA",BTN_UNIRSE ,BOTON_NARANJA )
     dibujar_boton ("SALIR",BTN_SALIR ,BOTON_GRIS )
 
+    dibujar_marcador(595)
+    # Muñeco de nieve 
+    pygame.draw.circle(pantalla, NIEVE, (543, 546), 18)
+    pygame.draw.circle(pantalla, NIEVE, (543, 521), 13)
+    pygame.draw.circle(pantalla, TEXTO_OSCURO, (539, 518), 2)
+    pygame.draw.circle(pantalla, TEXTO_OSCURO, (547, 518), 2)
+    pygame.draw.line(pantalla, COLOR_O, (530, 536), (556, 536), 4)
     dibujar_error ()
 
 
@@ -335,7 +385,7 @@ def mostrar_esperando ():
     dibujar_tarjeta (tarjeta )
 
     dibujar_texto ("Tu IP es:",fuente_pequena ,TEXTO_SUAVE ,ANCHO //2 ,340 )
-    dibujar_texto (partida["mi_ip"] ,fuente_titulo ,COLOR_X ,ANCHO //2 ,390 )
+    dibujar_texto (partida["mi_ip"] ,fuente_texto ,COLOR_X ,ANCHO //2 ,390 )
 
     dibujar_texto (
     "Dile al otro jugador que escriba esta IP",
@@ -394,9 +444,11 @@ def mostrar_tablero ():
 
         if partida["tablero"] [i ]=="X":
             dibujar_x (rect .centerx ,rect .centery ,35 ,10 )
+            dibujar_nieve_simbolo(rect.centerx, rect.centery, 65)
 
         elif partida["tablero"] [i ]=="O":
             dibujar_o (rect .centerx ,rect .centery ,40 ,10 )
+            dibujar_nieve_simbolo(rect.centerx, rect.centery, 65)
 
 
             # PARTIDA
@@ -416,13 +468,12 @@ def mostrar_partida ():
         texto_turno ="Turno del jugador "+partida["jugador"] 
         info ="Modo local"
     else :
-        info ="Partida en línea  -  Eres "+partida["mi_simbolo"] 
+        info ="En red - Eres " + partida["mi_simbolo"] + " - IP: " + obtener_ip_local() 
         if partida["jugador"] ==partida["mi_simbolo"] :
             texto_turno ="Tu turno"
         else :
             texto_turno ="Turno del rival"
 
-            # Etiqueta de color con el turno actual
     etiqueta =pygame .Rect (0 ,0 ,300 ,40 )
     etiqueta .center =(ANCHO //2 ,118 )
 
@@ -436,8 +487,10 @@ def mostrar_partida ():
     )
 
     dibujar_texto (info ,fuente_pequena ,TEXTO_SUAVE ,ANCHO //2 ,150 )
+    dibujar_marcador(172)
 
     mostrar_tablero ()
+    mostrar_aviso()
 
     dibujar_boton ("MENU",BTN_MENU ,BOTON_GRIS )
     dibujar_boton ("REINICIAR",BTN_REINICIAR ,BOTON_GRIS )
@@ -461,6 +514,7 @@ def mostrar_resultado ():
         dibujar_o (ANCHO //2 +60 ,260 ,38 ,11 )
 
     dibujar_texto (partida["resultado"] ,fuente_texto ,partida["resultado_color"] ,ANCHO //2 ,360 )
+    dibujar_marcador(400)
 
     dibujar_boton ("VOLVER A JUGAR",BTN_VOLVER ,BOTON_AMARILLO )
     dibujar_boton ("MENU PRINCIPAL",BTN_MENU_FINAL ,BOTON_GRIS )
@@ -475,6 +529,7 @@ def iniciar_partida ():
     partida["resultado"] =""
     partida["ganador_final"] =""
     partida["mensaje_error"] =""
+    partida["aviso"] =""
     partida["estado"] =PARTIDA 
 
 
@@ -508,14 +563,19 @@ def aplicar_jugada (jugada ,simbolo ):
             partida["resultado"] ="Perdiste, ganó el rival"
             partida["resultado_color"] =ROJO 
 
-        partida["estado"] =RESULTADO 
+        partida["estado"] =RESULTADO
+        if ganador == "X":
+            partida["victorias_x"] += 1
+        else:
+            partida["victorias_o"] += 1
 
     elif comprobacion_empate (partida["tablero"] ):
 
         partida["ganador_final"] =""
         partida["resultado"] ="¡La partida terminó en empate!"
         partida["resultado_color"] =BLANCO 
-        partida["estado"] =RESULTADO 
+        partida["estado"] =RESULTADO
+        partida["empates"] += 1
 
     else :
 
@@ -578,7 +638,7 @@ def clic_menu (posicion ):
             crear_servidor ()
             partida["modo"] ="anfitrion"
             partida["mi_simbolo"] ="X"
-            partida["mi_ip"] =IP_SERVIDOR 
+            partida["mi_ip"] =obtener_ip_local() 
             partida["estado"] =ESPERANDO 
         except OSError :
             cerrar_red ()
@@ -594,7 +654,7 @@ def clic_menu (posicion ):
 def intentar_conexion ():
 
 
-    if partida["ip_texto"] =="":
+    if partida["ip_texto"].strip() == "":
         partida["mensaje_error"] ="Escribe la IP primero"
         return 
 
@@ -602,9 +662,22 @@ def intentar_conexion ():
     mostrar_ingresar_ip ()
     pygame .display .flip ()
 
+    try:
+        partes_ip = partida["ip_texto"].split(".")
+        if len(partes_ip) != 4:
+            raise ValueError
+        for parte in partes_ip:
+            numero = int(parte)
+            if numero < 0 or numero > 255:
+                raise ValueError
+    except ValueError:
+        partida["mensaje_error"] = "IP inválida. Escribe 4 números con puntos"
+        return
+
     if conectar_al_servidor (partida["ip_texto"] ):
         partida["modo"] ="cliente"
         partida["mi_simbolo"] ="O"
+        partida["ip_local"] = obtener_ip_local()
         iniciar_partida ()
     else :
         partida["mensaje_error"] ="No se pudo conectar. Revisa la IP"
@@ -658,12 +731,16 @@ def clic_partida (posicion ):
             jugada =str (casilla +1 )
 
             if validar_jugada (partida["tablero"] ,jugada ):
-
+                partida["aviso"] = ""
                 simbolo =partida["jugador"] 
                 aplicar_jugada (jugada ,simbolo )
 
                 if partida["modo"] !="local":
                     enviar ("J"+jugada )
+            else:
+                partida["aviso"] = "Casilla ocupada. Elige otra."
+    else:
+        partida["aviso"] = "Espera tu turno para jugar."
 
 
 def clic_resultado (posicion ):
@@ -675,7 +752,6 @@ def clic_resultado (posicion ):
         volver_al_menu ()
 
         # BUCLE PRINCIPAL
-        # while mantiene la ventana abierta y revisa clics, teclado y red.
 
 partida["ejecutando"] =True 
 
@@ -706,7 +782,7 @@ while partida["ejecutando"] :
             elif partida["estado"] ==RESULTADO :
                 clic_resultado (evento .pos )
 
-                # Red: el anfitrión espera al cliente / ambos reciben jugadas
+                # Red: el anfitrión espera al cliente y ambos reciben jugadas
     if partida["estado"] ==ESPERANDO :
         if esperar_cliente ():
             iniciar_partida ()
