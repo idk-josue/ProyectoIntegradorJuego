@@ -3,7 +3,7 @@
 **Universidad:** Universidad Internacional del Ecuador (UIDE)
 **Asignaturas:** Lógica de Programación, Introducción a Redes, Arquitectura de Computadoras, Ingeniería y Pensamiento Humano y Effective Communication
 **Nivel:** Primer nivel
-**Fase:** 4 de 6 – Desarrollo e integración en máquinas virtuales
+**Fase:** 5 de 6 – Pruebas
 **Lenguaje:** Python (con Pygame para la interfaz gráfica)
 
 ---
@@ -14,7 +14,7 @@ Videojuego de Tres en Raya desarrollado en Python. El objetivo del proyecto inte
 
 El desarrollo se realiza por fases: los algoritmos se diseñaron primero con RAPTOR (Fase 2) y luego se implementaron en Python.
 
-En esta cuarta fase el juego cuenta con:
+En esta quinta fase (Pruebas) el equipo probó el juego, documentó los errores encontrados y protegió el programa de entradas inesperadas con validaciones y excepciones (sección 7). El juego cuenta con:
 
 - **Modo local:** dos jugadores juegan en el mismo computador, con menú, validación de jugadas y detección de ganador o empate.
 - **Modo en red:** dos jugadores juegan en computadores distintos mediante sockets TCP. Un jugador crea la partida y el otro se une con la IP. Este modo se probó en una arquitectura cliente-servidor entre **dos máquinas virtuales de VirtualBox** (ver sección 6).
@@ -34,8 +34,6 @@ ProyectoIntegradorJuego/
 ├── server.py                 # Conexión TCP del Jugador 1 (anfitrión)
 ├── client.py                 # Conexión TCP del Jugador 2 y envío/recepción de mensajes
 ├── COMANDOS_VERIFICACION.md  # Comandos usados para verificar el modo en red en las VMs
-├── requirements.txt          # Dependencias (pygame)
-├── .gitignore                # Archivos que no se suben (__pycache__, etc.)
 │
 ├── diseno/
 │   └── Diagramas de flujo de la Fase 2 (RAPTOR)
@@ -60,7 +58,7 @@ ProyectoIntegradorJuego/
 ### Requisitos
 
 - Python 3 instalado.
-- Pygame: `pip install pygame` (o `pip install -r requirements.txt`)
+- Pygame: `pip install pygame`
 - Visual Studio Code (opcional, es el editor que usamos).
 - Todos los archivos del repositorio en la misma carpeta.
 
@@ -100,9 +98,27 @@ El juego se probó en modalidad multijugador usando dos máquinas virtuales de V
 
 Los comandos y la forma de interpretar sus resultados están en [`COMANDOS_VERIFICACION.md`](COMANDOS_VERIFICACION.md).
 
-**Video demostrativo:** (pegar aquí el enlace del video)
+## 7. Pruebas y manejo de errores (Fase 5)
 
-## 7. Tabla de funciones
+El plan completo de pruebas, el registro de errores y los anexos están en el documento de pruebas en PDF (`PI_Fase5_Logica_<nombre-del-equipo>.pdf`), entregado en Canvas. Aquí se resume cómo maneja el programa cada entrada y la desconexión, sin terminar nunca con un error (Traceback).
+
+| Entrada | Error posible | Cómo se maneja | Mensaje que ve el jugador |
+|---|---|---|---|
+| Clic en una casilla del tablero | Casilla ya ocupada | `validar_jugada` devuelve `False` y no se registra la jugada | "Casilla ocupada. Elige otra." |
+| Clic en una casilla fuera de turno (modo en red) | Jugar cuando es el turno del rival | No se registra la jugada | "Espera tu turno para jugar." |
+| Clic fuera de los botones del menú | Opción de menú inválida | Se ignora el clic; el menú solo reacciona a sus botones | (sin cambios en pantalla) |
+| Teclado en la pantalla "Unirse a partida" | Letras o símbolos donde va la IP | Solo se aceptan dígitos y puntos, con un máximo de 15 caracteres | (no se escribe el carácter) |
+| IP vacía | Entrada vacía | Se comprueba antes de conectar | "Escribe la IP primero" |
+| IP con formato incorrecto | Menos o más de 4 partes, o números fuera de 0 a 255 | `try/except ValueError` al convertir cada parte a número | "IP inválida. Escribe 4 números con puntos" |
+| IP correcta pero sin partida creada o sin red | Fallo de conexión (`OSError`) | `conectar_cliente` captura el error y devuelve `False` | "No se pudo conectar. Revisa la IP" |
+| Crear partida con el puerto 5000 ocupado | `OSError` al abrir el puerto | `try/except OSError` y se cierra la red | "No se pudo abrir el puerto 5000" |
+| Mensaje de red recibido (`J<n>`) | Jugada inválida o fuera de turno | Se valida con `validar_jugada` antes de aplicarla | (se ignora) |
+| Desconexión del otro jugador (se cierra la ventana o se pierde la red) | `ConnectionError` o `recv()` vacío | `recibir_mensajes` cierra las conexiones y devuelve `None`; el juego vuelve al menú, tanto en el anfitrión (servidor) como en el cliente | "El otro jugador se desconectó" |
+| Botón SALIR o cierre de la ventana | Salir del juego | Se cierran los sockets (`cerrar_red`) y se cierra Pygame de forma ordenada | (el programa termina) |
+
+**Pruebas realizadas:** gana el Jugador 1, gana el Jugador 2, empate, jugada inválida por formato, jugada inválida por las reglas, opción de menú inválida, entrada vacía, salir del juego y desconexión del cliente en medio de la partida. Los resultados esperados y obtenidos de cada caso están en el documento de pruebas.
+
+## 8. Tabla de funciones
 
 El tablero se guarda en una lista de 9 posiciones (0 = vacía, "X" o "O" = ocupada). El estado general de la partida se guarda en el diccionario `partida`.
 
@@ -123,26 +139,26 @@ El tablero se guarda en una lista de 9 posiciones (0 = vacía, "X" o "O" = ocupa
 
 La lógica del juego está solo en `game_logic.py`: el jugador local, el anfitrión y el cliente usan las mismas funciones, sin repetir código.
 
-## 8. Cambios desde la Fase 3
+## 9. Cambios desde la Fase 4
 
-| Fase 3 | Fase 4 |
+| Fase 4 | Fase 5 |
 |---|---|
-| `juego.py` solo contenía el menú principal. | `juego.py` contiene el menú, la partida completa y la interfaz gráfica con Pygame. |
-| `game_logic.py` validaba jugadas y determinaba el resultado. | `game_logic.py` organiza la lógica en funciones con una sola tarea cada una, sin `input` ni `print`, y `juego.py` las importa. |
-| No había forma de jugar una partida completa. | Se puede jugar una partida completa en modo local, con turnos, ganador, empate y reinicio. |
-| `server.py` y `client.py` estaban reservados. | `server.py` y `client.py` implementan la conexión TCP para jugar en red entre dos computadores. |
-| El estado del juego no estaba definido. | El tablero se guarda en una lista y el estado de la partida en el diccionario `partida`. |
-| El juego no se había probado en las máquinas virtuales. | El modo en red se probó entre dos máquinas virtuales de VirtualBox y se verificó con `ping`, `tasklist` y `netstat`. |
+| El juego funcionaba en modo local y en red entre dos máquinas virtuales. | Se probó con casos de prueba (ganador, empate, entradas inválidas, desconexión) y se documentaron los resultados. |
+| Las entradas inesperadas no estaban documentadas. | Cada entrada del juego tiene su validación y su mensaje (sección 7). |
+| Se verificó la conexión entre las VMs con `ping`, `tasklist` y `netstat`. | Se agrega el manejo de la desconexión del otro jugador, sin errores fatales. |
+| El README describía el desarrollo y la integración en las VMs. | El README incluye el resumen de pruebas, el manejo de errores y el enlace al video final. |
 
-El video demostrativo (menos de 5 minutos) muestra el juego funcionando, la partida multijugador entre las dos máquinas virtuales y la verificación con comandos. Participan todos los integrantes del equipo.
+El video demostrativo (menos de 5 minutos) muestra una partida completa en modo local con jugadas inválidas y sus mensajes, y la partida en red entre las dos máquinas virtuales. Participan todos los integrantes del equipo.
 
-## 9. Declaración de autoría
+**Video demostrativo:** (pegar aquí el enlace del video)
+
+## 10. Declaración de autoría
 
 Los integrantes del equipo declaramos que este proyecto ha sido desarrollado de manera colaborativa, tomando como base los diagramas de flujo elaborados durante la Fase 2 del proyecto integrador.
 
 Reconocemos la importancia de respetar la propiedad intelectual y de atribuir correctamente las herramientas y recursos utilizados. Cada integrante participa en el desarrollo, revisión y comprensión del código implementado.
 
-## 10. Créditos y herramientas utilizadas
+## 11. Créditos y herramientas utilizadas
 
 - Lenguaje de programación: Python.
 - Librería gráfica: Pygame.
@@ -152,7 +168,11 @@ Reconocemos la importancia de respetar la propiedad intelectual y de atribuir co
 - Control de versiones: GitHub.
 - Inteligencia artificial: ChatGPT (OpenAI) y Claude (Anthropic), usados como herramientas de apoyo para organizar el repositorio, elaborar la documentación y orientarnos en programación. El equipo revisa, comprende y adapta las propuestas antes de incorporarlas al proyecto.
 
-## 11. Licencia
+## 12. Privacidad y seguridad
+
+Por la conexión TCP (puerto 5000) solo viajan mensajes de texto con las jugadas (`J<n>`) y el aviso de reinicio (`R`). Las direcciones IP las escribe el jugador al unirse a la partida y no se guardan; el juego no pide nombres de usuario ni almacena datos personales. El equipo declara que el código no contiene vulnerabilidades intencionales ni software malicioso.
+
+## 13. Licencia
 
 Este proyecto utiliza la licencia de código abierto MIT. Para conocer los términos de uso, modificación y distribución, consultar el archivo `LICENSE` incluido en este repositorio.
 
