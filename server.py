@@ -4,9 +4,15 @@ import socket
 
 def cerrar_conexion(red):
     if red["conexion"] is not None:
-        red["conexion"].close()
+        try:
+            red["conexion"].close()
+        except OSError:
+            pass
     if red["servidor"] is not None:
-        red["servidor"].close()
+        try:
+            red["servidor"].close()
+        except OSError:
+            pass
     red["conexion"] = None
     red["servidor"] = None
     red["buffer"] = ""
