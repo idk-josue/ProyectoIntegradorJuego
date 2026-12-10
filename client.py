@@ -24,22 +24,28 @@ def enviar_mensaje(red, mensaje):
     try:
         # El salto de línea separa las jugadas recibidas.
         red["conexion"].sendall((mensaje + "\n").encode())
-    except OSError:
-        pass
+    except (ConnectionError, OSError):
+        cerrar_conexion(red)
+        red["desconectado"] = True
 
 
 def recibir_mensajes(red):
     if red["conexion"] is None:
+        if red.get("desconectado", False):
+            red["desconectado"] = False
+            return None
         return []
 
     try:
         datos = red["conexion"].recv(1024)
         if datos == b"":
+            cerrar_conexion(red)
             return None
         red["buffer"] = red["buffer"] + datos.decode()
     except BlockingIOError:
         pass
-    except OSError:
+    except (ConnectionError, OSError, UnicodeError):
+        cerrar_conexion(red)
         return None
 
     mensajes = []
