@@ -150,7 +150,7 @@ La lógica del juego está solo en `game_logic.py`: el jugador local, el anfitri
 
 El video demostrativo (menos de 5 minutos) muestra una partida completa en modo local con jugadas inválidas y sus mensajes, y la partida en red entre las dos máquinas virtuales. Participan todos los integrantes del equipo.
 
-**Video demostrativo:** (pegar aquí el enlace del video)
+**Video demostrativo:** https://drive.google.com/file/d/1HZcDmbTUarshl5NVhBU4IVmT18F5hxmF/view?usp=sharing
 
 ## 10. Declaración de autoría
 
