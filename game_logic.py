@@ -7,7 +7,7 @@ def crear_tablero():
 
 # DF2: VALIDACIÓN DE LA JUGADA
 # RF04: Validar la jugada
-# RF06: Evitar casillas ocupadas
+
 def validar_jugada(tablero, jugada):
     if not isinstance(jugada, str) or not jugada.isdigit():
         return False
